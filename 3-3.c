@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <stdlib.h>
 
 #define MAX 40
 
@@ -7,83 +8,97 @@ struct Student {
     char name[9];
     int score;
     char note[21];
+    struct Student *next;
 };
 
-int input(struct Student students[]);
+struct Student *input(void);
 void printHeader(void);
-void printOne(struct Student s);
-void output(struct Student students[], int n);
-void query(struct Student students[], int n);
-void sortScore(struct Student students[], int n);
+void printOne(struct Student *p);
+void output(struct Student *head);
+void query(struct Student *head);
+struct Student *sortScore(struct Student *head);
+void freeList(struct Student *head);
 
 int main() {
-    struct Student students[MAX];
-    int n = 0;
+    struct Student *head = NULL;
     int choice = 0;
     do {
         printf("\n1.输入  2.输出  3.查询  4.排序  0.退出\n请选择：");
         if (scanf("%d", &choice) != 1)
             break;
         switch (choice) {
-            case 1: n = input(students); break;
-            case 2: output(students, n); break;
-            case 3: query(students, n); break;
-            case 4: sortScore(students, n); break;
+            case 1:
+                freeList(head);
+                head = input();
+                break;
+            case 2: output(head); break;
+            case 3: query(head); break;
+            case 4:
+                head = sortScore(head);
+                break;
             case 0: break;
             default: printf("没有这个选项。\n");
         }
     } while (choice != 0);
+
+    freeList(head);
     return 0;
 }
 
-int input(struct Student students[]) {
+struct Student *input(void) {
+    struct Student *head = NULL, *tail = NULL;
     int n;
     printf("请输入班级人数：");
-    if (scanf("%d", &n) != 1) {
-        printf("输入错误，请重新输入。\n");
-        return 0;
-    }
+    scanf("%d", &n);
     if (n > MAX) {
         printf("每个班最多 %d 人，按 %d 人录。\n", MAX, MAX);
         n = MAX;
     }
     if (n < 0)
         n = 0;
+
     for (int i = 0; i < n; i++) {
+        struct Student *p = (struct Student *)malloc(sizeof(struct Student));
         printf("请输入第%d个学生信息\n", i + 1);
         printf("学号：");
-        scanf("%9s", students[i].id);
+        scanf("%9s", p->id);
         printf("姓名：");
-        scanf("%8s", students[i].name);
+        scanf("%8s", p->name);
         printf("成绩：");
-        scanf("%d", &students[i].score);
+        scanf("%d", &p->score);
         printf("备注：");
-        scanf("%20s", students[i].note);
+        scanf("%20s", p->note);
+        p->next = NULL;
+        if (head == NULL)
+            head = p;
+        else
+            tail->next = p;
+        tail = p;
     }
-    return n;
+    return head;
 }
 
 void printHeader(void) {
     printf("%-10s%-9s%-6s%s\n", "学号", "姓名", "成绩", "备注");
 }
 
-void printOne(struct Student s) {
-    printf("%-10s%-9s%-6d%s\n", s.id, s.name, s.score, s.note);
+void printOne(struct Student *p) {
+    printf("%-10s%-9s%-6d%s\n", p->id, p->name, p->score, p->note);
 }
 
-void output(struct Student students[], int n) {
-    if (n <= 0) {
+void output(struct Student *head) {
+    if (head == NULL) {
         printf("还没有学生信息，请先选 1 输入。\n");
         return;
     }
     printHeader();
-    for (int i = 0; i < n; i++)
-        printOne(students[i]);
+    for (struct Student *p = head; p != NULL; p = p->next)
+        printOne(p);
 }
 
-void query(struct Student students[], int n) {
+void query(struct Student *head) {
     int x;
-    if (n <= 0) {
+    if (head == NULL) {
         printf("还没有学生信息，请先选 1 输入。\n");
         return;
     }
@@ -91,30 +106,44 @@ void query(struct Student students[], int n) {
     scanf("%d", &x);
     printf("成绩 %d 分及以上：\n", x);
     printHeader();
-    for (int i = 0; i < n; i++)
-        if (students[i].score >= x)
-            printOne(students[i]);
+    for (struct Student *p = head; p != NULL; p = p->next)
+        if (p->score >= x)
+            printOne(p);
     printf("成绩 %d 分以下：\n", x);
     printHeader();
-    for (int i = 0; i < n; i++)
-        if (students[i].score < x)
-            printOne(students[i]);
+    for (struct Student *p = head; p != NULL; p = p->next)
+        if (p->score < x)
+            printOne(p);
 }
-void sortScore(struct Student students[], int n) {
-    if (n <= 0) {
+
+struct Student *sortScore(struct Student *head) {
+    struct Student *sorted = NULL;
+    if (head == NULL) {
         printf("还没有学生信息，请先选 1 输入。\n");
-        return;
+        return NULL;
     }
-    for (int i = 0; i < n - 1; i++) {
-        int pos = i;
-        for (int j = i + 1; j < n; j++)
-            if (students[j].score > students[pos].score)
-                pos = j;
-        if (pos != i) {
-            struct Student tmp = students[i];
-            students[i] = students[pos];
-            students[pos] = tmp;
+    while (head != NULL) {
+        struct Student *p = head;
+        head = head->next;
+        if (sorted == NULL || p->score > sorted->score) {
+            p->next = sorted;
+            sorted = p;
+        } else {
+            struct Student *q = sorted;
+            while (q->next != NULL && q->next->score >= p->score)
+                q = q->next;
+            p->next = q->next;
+            q->next = p;
         }
     }
     printf("已按成绩从高到低排序，选 2 查看。\n");
+    return sorted;
+}
+
+void freeList(struct Student *head) {
+    while (head != NULL) {
+        struct Student *p = head->next;
+        free(head);
+        head = p;
+    }
 }
